@@ -254,32 +254,85 @@ function attendanceChanged(){
  document.getElementById("companionBox").classList.toggle("hidden",!yes);
 }
 
-
 async function confirmRSVP(){
- if(!current)return;
- const btn=document.querySelector('.actions .primary');
- const attending=document.querySelector('input[name="attend"]:checked').value==="yes";
- const companions=[...document.querySelectorAll(".companion")].map(x=>x.value.trim()).filter(Boolean);
- if(attending && companions.length>current.reservedSeats-1){show("error","You have exceeded the number of reserved seats.");return;}
- const data={guestId:current.id,guestName:current.name,attending:attending,companions:companions,message:document.getElementById("message").value.trim(),submittedAt:new Date().toISOString()};
- btn.disabled=true; btn.textContent="Confirming…";
- try{
-   const body=new URLSearchParams();
-   body.append("guestId",String(data.guestId));
-   body.append("guestName",data.guestName);
-   body.append("attending",String(data.attending));
-   body.append("companions",JSON.stringify(data.companions));
-   body.append("message",data.message);
-   body.append("submittedAt",data.submittedAt);
-   await fetch(GOOGLE_SCRIPT_URL,{method:"POST",mode:"no-cors",body:body});
-   show("success",attending?`Thank you, ${current.name}! Your RSVP has been confirmed.`:`Thank you, ${current.name}. We’re sorry you can’t join us.`);
-   btn.textContent="RSVP Confirmed ✓";
- }catch(error){
-   console.error(error);
-   show("error","We couldn't submit your RSVP. Please try again.");
-   btn.disabled=false; btn.textContent="Confirm RSVP";
- }
+  if(!current)return;
+
+  const btn=document.querySelector('.actions .primary');
+  const attending=document.querySelector('input[name="attend"]:checked').value==="yes";
+  const companions=[...document.querySelectorAll(".companion")]
+    .map(x=>x.value.trim())
+    .filter(Boolean);
+
+  if(attending && companions.length>current.reservedSeats-1){
+    show("error","You have exceeded the number of reserved seats.");
+    return;
+  }
+
+  const submittedGuest=current;
+
+  const data={
+    guestId:current.id,
+    guestName:current.name,
+    attending:attending,
+    companions:companions,
+    message:document.getElementById("message").value.trim(),
+    submittedAt:new Date().toISOString()
+  };
+
+  btn.disabled=true;
+  btn.textContent="Confirming…";
+
+  try{
+    const body=new URLSearchParams();
+    body.append("guestId",String(data.guestId));
+    body.append("guestName",data.guestName);
+    body.append("attending",String(data.attending));
+    body.append("companions",JSON.stringify(data.companions));
+    body.append("message",data.message);
+    body.append("submittedAt",data.submittedAt);
+
+    await fetch(GOOGLE_SCRIPT_URL,{
+      method:"POST",
+      mode:"no-cors",
+      body:body
+    });
+
+    // Show confirmation message
+    show(
+      "success",
+      attending
+        ? `Thank you, ${submittedGuest.name}! Your RSVP has been confirmed.`
+        : `Thank you, ${submittedGuest.name}. We’re sorry you can’t join us.`
+    );
+
+    // Clear RSVP form after successful submission
+    current=null;
+
+    document.getElementById("rsvpView").classList.add("hidden");
+    document.getElementById("search").value="";
+    document.getElementById("searchMsg").textContent="";
+
+    document.querySelector('input[name="attend"][value="yes"]').checked=true;
+    document.querySelector('input[name="attend"][value="no"]').checked=false;
+
+    document.getElementById("companions").innerHTML="";
+    document.getElementById("message").value="";
+
+    // Reset button for the next guest
+    btn.disabled=false;
+    btn.textContent="Confirm RSVP";
+
+    // Put cursor back in the search box
+    document.getElementById("search").focus();
+
+  }catch(error){
+    console.error(error);
+    show("error","We couldn't submit your RSVP. Please try again.");
+    btn.disabled=false;
+    btn.textContent="Confirm RSVP";
+  }
 }
+
 function show(type,text){const r=document.getElementById("result");r.className="section notice "+type;r.textContent=text;r.classList.remove("hidden");}
 function another(){
   current=null;
