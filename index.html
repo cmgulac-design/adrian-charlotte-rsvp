@@ -166,14 +166,28 @@ button:hover{transform:translateY(-1px)}
 </section>
 </main>
 <script>
-/* DUMMY GUEST LIST — replace these later with your actual guest data. */
-const guests=[
-  {id:1,name:"Adrian Dela Cruz",reservedSeats:2},
-  {id:2,name:"Maria Santos",reservedSeats:1},
-  {id:3,name:"Juan Reyes",reservedSeats:3},
-  {id:4,name:"Sofia Garcia",reservedSeats:2},
-  {id:5,name:"Daniel Flores",reservedSeats:4}
-];
+  const GOOGLE_SCRIPT_URL="https://script.google.com/macros/s/AKfycbxTBAD5IyU4rLDpDoM2bqV7orRGTRzOdkMyeH-iFweSsoQnlMv7ZomVOLXQDAP9EPpbOQ/exec";
+let guests = [];
+
+async function loadGuests() {
+  try {
+    const response = await fetch(GOOGLE_SCRIPT_URL);
+    const data = await response.json();
+
+    if (data.ok) {
+      guests = data.guests.map(g => ({
+        id: g.guestId,
+        name: g.guestName,
+        reservedSeats: g.reservedSeats,
+        status: g.status
+      }));
+    } else {
+      console.error("Could not load guests:", data.message);
+    }
+  } catch (error) {
+    console.error("Error loading guests:", error);
+  }
+}
 let current=null;
 const norm=s=>s.trim().toLowerCase().replace(/\s+/g," ");
 function findGuest(){
@@ -205,7 +219,7 @@ function attendanceChanged(){
  const yes=document.querySelector('input[name="attend"]:checked').value==="yes";
  document.getElementById("companionBox").classList.toggle("hidden",!yes);
 }
-const GOOGLE_SCRIPT_URL="https://script.google.com/macros/s/AKfycbxTBAD5IyU4rLDpDoM2bqV7orRGTRzOdkMyeH-iFweSsoQnlMv7ZomVOLXQDAP9EPpbOQ/exec";
+
 
 async function confirmRSVP(){
  if(!current)return;
@@ -235,6 +249,7 @@ async function confirmRSVP(){
 function show(type,text){const r=document.getElementById("result");r.className="section notice "+type;r.textContent=text;r.classList.remove("hidden");}
 function another(){current=null;document.getElementById("rsvpView").classList.add("hidden");document.getElementById("search").value="";document.getElementById("search").focus();document.getElementById("searchMsg").textContent="";}
 document.getElementById("search").addEventListener("keydown",e=>{if(e.key==="Enter")findGuest();});
+  loadGuests();
 </script>
 </body>
 </html>
