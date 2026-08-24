@@ -191,21 +191,55 @@ async function loadGuests() {
 let current=null;
 const norm=s=>s.trim().toLowerCase().replace(/\s+/g," ");
 function findGuest(){
- const q=norm(document.getElementById("search").value),msg=document.getElementById("searchMsg");
- if(!q){msg.textContent="Please enter your full name.";return;}
- let g=guests.find(x=>norm(x.name)===q)||guests.find(x=>norm(x.name).includes(q)||q.includes(norm(x.name)));
- if(!g){msg.textContent="Name not found. Please check the spelling and enter the full name written on your invitation.";document.getElementById("rsvpView").classList.add("hidden");return;}
- current=g;
- document.getElementById("name").textContent=g.name;
- document.getElementById("seats").textContent=`Reserved for ${g.reservedSeats} seat${g.reservedSeats===1?"":"s"} total.`;
- document.getElementById("rsvpView").classList.remove("hidden");
- msg.textContent="";
- document.querySelector('input[name="attend"][value="yes"]').checked=true;
- document.getElementById("companions").innerHTML="";
- document.getElementById("message").value="";
- document.getElementById("result").className="section hidden";
- if(g.reservedSeats>1)addCompanion();
- attendanceChanged();
+  const q=norm(document.getElementById("search").value);
+  const msg=document.getElementById("searchMsg");
+
+  if(!q){
+    msg.textContent="Please enter your full name.";
+    return;
+  }
+
+  let g=guests.find(x=>norm(x.name)===q) ||
+        guests.find(x=>norm(x.name).includes(q)||q.includes(norm(x.name)));
+
+  if(!g){
+    msg.textContent="Name not found. Please check the spelling and enter the full name written on your invitation.";
+    document.getElementById("rsvpView").classList.add("hidden");
+    return;
+  }
+
+  current=g;
+
+  document.getElementById("name").textContent=g.name;
+  document.getElementById("seats").textContent=
+    `Reserved for ${g.reservedSeats} seat${g.reservedSeats===1?"":"s"} total.`;
+
+  document.getElementById("rsvpView").classList.remove("hidden");
+  msg.textContent="";
+
+  // Load the guest's previous RSVP response
+  const attendingYes=document.querySelector('input[name="attend"][value="yes"]');
+  const attendingNo=document.querySelector('input[name="attend"][value="no"]');
+
+  if(String(g.status).toLowerCase().trim()==="attending"){
+    attendingYes.checked=true;
+    attendingNo.checked=false;
+  }else if(String(g.status).toLowerCase().trim()==="not attending"){
+    attendingYes.checked=false;
+    attendingNo.checked=true;
+  }else{
+    // No previous response yet
+    attendingYes.checked=true;
+    attendingNo.checked=false;
+  }
+
+  document.getElementById("companions").innerHTML="";
+  document.getElementById("message").value="";
+  document.getElementById("result").className="section hidden";
+
+  if(g.reservedSeats>1)addCompanion();
+
+  attendanceChanged();
 }
 function addCompanion(){
  if(!current)return;
@@ -247,7 +281,27 @@ async function confirmRSVP(){
  }
 }
 function show(type,text){const r=document.getElementById("result");r.className="section notice "+type;r.textContent=text;r.classList.remove("hidden");}
-function another(){current=null;document.getElementById("rsvpView").classList.add("hidden");document.getElementById("search").value="";document.getElementById("search").focus();document.getElementById("searchMsg").textContent="";}
+function another(){
+  current=null;
+
+  document.getElementById("rsvpView").classList.add("hidden");
+  document.getElementById("search").value="";
+  document.getElementById("searchMsg").textContent="";
+
+  // Reset RSVP form
+  document.querySelector('input[name="attend"][value="yes"]').checked=true;
+  document.getElementById("companions").innerHTML="";
+  document.getElementById("message").value="";
+  document.getElementById("result").className="section hidden";
+
+  const btn=document.querySelector('.actions .primary');
+  if(btn){
+    btn.disabled=false;
+    btn.textContent="Confirm RSVP";
+  }
+
+  document.getElementById("search").focus();
+}
 document.getElementById("search").addEventListener("keydown",e=>{if(e.key==="Enter")findGuest();});
   loadGuests();
 </script>
