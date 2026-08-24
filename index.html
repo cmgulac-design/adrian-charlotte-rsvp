@@ -171,7 +171,7 @@ let guests = [];
 
 async function loadGuests() {
   try {
-    const response = await fetch(GOOGLE_SCRIPT_URL);
+    const response = await fetch(GOOGLE_SCRIPT_URL + "?t=" + Date.now());
     const data = await response.json();
 
     if (data.ok) {
